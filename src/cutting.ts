@@ -1,10 +1,9 @@
-import { type Bounds, type Shape, crosshair, frame, shapeBounds, splitSmall, union } from './geometry'
+import { type Bounds, type Shape, disc, frame, halfDisc, shapeBounds, splitSmall, union } from './geometry'
 import type { Layer } from './render'
 
 // Physical sizes, in mm.
 const GAP = 4 // clearance between artwork, marks and weeding box
-const MARK = 8 // registration crosshair size
-const MARK_ARM = 1.2 // crosshair arm thickness
+const MARK = 11 // registration disc diameter
 const FRAME = 0.8 // weeding box frame thickness
 const SVG_MARGIN = 1 // blank border around everything
 
@@ -20,7 +19,10 @@ export interface CutOptions {
 /**
  * Make export layers friendlier to cut and apply:
  * - drop pieces and holes too small to weed,
- * - add identical registration crosshairs to every color so layers line up,
+ * - add registration discs at the corners so layers line up: with exactly two
+ *   colors each corner disc is split between them, half per color, and the
+ *   split turns 90° from corner to corner so a rotated or flipped layer can't
+ *   line up by accident; with any other count every color gets full discs,
  * - add a weeding box frame around each color.
  * Marks and box are merged into each layer's shape, so they stay locked in
  * position with the artwork when the file is imported into Cricut Design Space.
@@ -50,28 +52,36 @@ export function prepareForCutting(
     maxY: b.maxY + mm * k,
   })
 
-  const extras: Shape[] = []
+  // Marks differ per layer when split between two colors; the box is shared.
+  const twoColor = layers.length === 2
+  const marks: Shape[][] = layers.map(() => [])
   if (o.regMarks) {
     const c = grow(GAP + MARK / 2)
-    for (const [x, y] of [
+    const r = (MARK / 2) * k
+    // Clockwise from top-left; layer 0's half faces left, up, right, down in turn.
+    const corners = [
       [c.minX, c.minY],
       [c.maxX, c.minY],
-      [c.minX, c.maxY],
       [c.maxX, c.maxY],
-    ])
-      extras.push(crosshair(x, y, MARK * k, MARK_ARM * k))
+      [c.minX, c.maxY],
+    ]
+    corners.forEach(([x, y], i) => {
+      const facing = 180 + 90 * i
+      marks.forEach((m, li) => m.push(twoColor ? halfDisc(x, y, r, facing + 180 * li) : disc(x, y, r)))
+    })
   }
-  if (o.weedBox) extras.push(frame(grow(boxExtent), FRAME * k))
+  const box: Shape[] = o.weedBox ? [frame(grow(boxExtent), FRAME * k)] : []
 
   const minArea = (Math.PI / 4) * (o.minPieceMm * k) ** 2
   const removed: Shape = []
-  const out = layers.map((l) => {
+  const out = layers.map((l, li) => {
     let shape = l.shape
     if (o.removeSmall) {
       const split = splitSmall(shape, minArea)
       shape = split.kept
       removed.push(...split.removed)
     }
+    const extras = [...marks[li], ...box]
     return { ...l, shape: extras.length ? union(shape, ...extras) : shape }
   })
   return { layers: out, margin: SVG_MARGIN * k, removed, removedCount: removed.length }

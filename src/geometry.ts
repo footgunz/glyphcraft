@@ -371,19 +371,46 @@ export function rect(x0: number, y0: number, x1: number, y1: number): Shape {
   return [[{ X: r(x0), Y: r(y0) }, { X: r(x1), Y: r(y0) }, { X: r(x1), Y: r(y1) }, { X: r(x0), Y: r(y1) }]]
 }
 
+/** Points per full circle for marks: smooth enough to cut, few enough to stay light. */
+const ARC_STEPS = 96
+
+/**
+ * A circular sector centered on (cx, cy): the arc from `from` to `to` degrees
+ * (y down, so angles run clockwise on screen) closed through the center.
+ * A span of 360 or more gives the full disc.
+ */
+function sector(cx: number, cy: number, r: number, from: number, to: number): Shape {
+  const span = to - from
+  const full = span >= 360
+  const steps = Math.max(2, Math.ceil((ARC_STEPS * Math.min(span, 360)) / 360))
+  const pts: Poly = []
+  for (let i = 0; i < (full ? steps : steps + 1); i++) {
+    const a = ((from + (span * i) / steps) * Math.PI) / 180
+    pts.push([cx + r * Math.cos(a), cy + r * Math.sin(a)])
+  }
+  if (!full) pts.push([cx, cy])
+  return toShape([pts])
+}
+
+/** A solid disc of radius r centered on (cx, cy). */
+export function disc(cx: number, cy: number, r: number): Shape {
+  return sector(cx, cy, r, 0, 360)
+}
+
+/**
+ * Half of a disc: the half whose middle points along `facing` degrees
+ * (0 = right, 90 = down, 180 = left, 270 = up).
+ */
+export function halfDisc(cx: number, cy: number, r: number, facing: number): Shape {
+  return sector(cx, cy, r, facing - 90, facing + 90)
+}
+
 /** A rectangular frame `width` thick whose outer edge is the given box. */
 export function frame(b: Bounds, width: number): Shape {
   return difference(
     rect(b.minX, b.minY, b.maxX, b.maxY),
     rect(b.minX + width, b.minY + width, b.maxX - width, b.maxY - width),
   )
-}
-
-/** A plus-shaped crosshair centered on (cx, cy). */
-export function crosshair(cx: number, cy: number, size: number, arm: number): Shape {
-  const h = size / 2
-  const a = arm / 2
-  return union(rect(cx - h, cy - a, cx + h, cy + a), rect(cx - a, cy - h, cx + a, cy + h))
 }
 
 export function shapeBounds(s: Shape): Bounds {
