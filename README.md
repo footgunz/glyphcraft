@@ -35,7 +35,7 @@ To give the app to someone else, send **`dist/glyphcraft-public.html`** instead.
 
 ### Develop
 
-Requires [Node.js](https://nodejs.org/) 20.19+ or 22.12+ (current LTS recommended).
+Requires [Node.js](https://nodejs.org/) 22.18+ or 24+ (current LTS recommended).
 
 ```bash
 npm install
@@ -58,7 +58,35 @@ npm run build:public
 
 Writes `dist/glyphcraft-public.html` with only the open-licensed fonts, safe to share. Presets automatically fall back to open fonts in it.
 
+The version shows next to the title in the app. Release builds show the release tag (e.g. `v0.0.5`), linked to its release notes; other builds show `git describe` output such as `v0.0.4-3-gabc1234` (3 commits after v0.0.4, at commit abc1234).
+
 Rebuild after adding fonts or changing code; `dist/` is not committed. To try the public version while developing, run `npm run dev -- --mode public`.
+
+### Test
+
+```bash
+npm test
+```
+
+Runs the geometry, cutting, rendering, preset and update-check tests with [Vitest](https://vitest.dev/).
+
+```bash
+npx playwright install chromium
+npm run build:public
+npm run test:e2e
+```
+
+Runs browser tests with [Playwright](https://playwright.dev/) against the built `dist/glyphcraft-public.html`. They open it from disk like a user would, and also serve it from a pretend site to check that a cached older copy loads the new release. Install Chromium once; rebuild before each run so the tests see your changes.
+
+### Updating the guide images
+
+The screenshot and animations in the [user guide](docs/guide.md) live in [`docs/assets/`](docs/assets/) and are recorded from the public build (open-licensed fonts only). After changing the UI, regenerate them with:
+
+```bash
+npm run docs:screenshots
+```
+
+Add shot names (for example `-- warps presets`) to redo only those. It needs an installed Chrome or Edge; set `CHROME_PATH` to pick a specific browser.
 
 ## Fonts
 

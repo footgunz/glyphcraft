@@ -25,12 +25,18 @@ jobs:
       contents: write # to attach the file to the release
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # tags, so manual runs can describe their version
       - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
       - run: npm ci
+      - run: npm test
       - run: npm run build:public
+        env:
+          # Shown in the app; empty on manual runs, which fall back to git describe.
+          GLYPHCRAFT_VERSION: ${{ github.event.release.tag_name }}
       - name: Attach to release
         if: github.event_name == 'release'
         env:
@@ -43,6 +49,8 @@ jobs:
         run: |
           mkdir -p _site
           cp dist/glyphcraft-public.html _site/index.html
+          # Read by the app to notice a cached older copy and load this release.
+          cp dist/version.json _site/version.json
       - uses: actions/upload-pages-artifact@v5
         with:
           path: _site
