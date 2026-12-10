@@ -2,10 +2,11 @@ import { describe, expect, it } from 'vitest'
 import {
   type Poly,
   bounds,
-  crosshair,
   difference,
+  disc,
   extrude,
   frame,
+  halfDisc,
   offset,
   rect,
   shapeBounds,
@@ -76,10 +77,23 @@ describe('boolean ops', () => {
   it('frame is an outer contour with a hole', () => {
     expect(frame({ minX: 0, minY: 0, maxX: 10, maxY: 10 }, 1)).toHaveLength(2)
   })
-  it('crosshair is one plus-shaped contour', () => {
-    const c = crosshair(0, 0, 10, 2)
-    expect(c).toHaveLength(1)
-    expect(shapeBounds(c)).toEqual({ minX: -5, minY: -5, maxX: 5, maxY: 5 })
+  it('disc is one round contour', () => {
+    const d = disc(0, 0, 5)
+    expect(d).toHaveLength(1)
+    expect(shapeBounds(d)).toEqual({ minX: -5, minY: -5, maxX: 5, maxY: 5 })
+  })
+  it('halfDisc covers the half it faces', () => {
+    expect(shapeBounds(halfDisc(0, 0, 5, 180))).toEqual({ minX: -5, minY: -5, maxX: 0, maxY: 5 })
+    const up = shapeBounds(halfDisc(0, 0, 5, 270))
+    expect(up.minY).toBe(-5)
+    expect(up.maxY).toBe(0)
+  })
+  it('opposite halfDiscs butt together into the whole disc', () => {
+    const left = halfDisc(0, 0, 5, 180)
+    const right = halfDisc(0, 0, 5, 0)
+    expect(shapeBounds(union(left, right))).toEqual(shapeBounds(disc(0, 0, 5)))
+    expect(union(left, right)).toHaveLength(1)
+    expect(difference(left, right)).toEqual(union(left))
   })
 })
 

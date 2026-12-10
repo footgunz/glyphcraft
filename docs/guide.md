@@ -88,7 +88,7 @@ The B layers can be turned off individually. The face can use a gradient, which 
 
 Cutting helpers, all on by default:
 
-- **Registration marks**: identical crosshairs at the corners of every color layer. Line them up when stacking colors, then peel them off.
+- **Registration marks**: an 11 mm disc at each corner. With two colors, each disc is split in half: one half cuts in Color B and the other in Color A, meeting edge to edge with no overlap. When the layers line up, every corner shows a whole circle. The split turns 90° from corner to corner, so a rotated or flipped layer can't look aligned. With any other number of layers, every layer gets full discs to stack on top of each other. Peel the marks off once the layers are down.
 - **Weeding box**: a thin frame around each color to make weeding easier.
 - **Remove pieces too small to weed**: drops pieces and holes smaller across than **Smallest piece (mm)**. In the cut preview, removed pieces show in red and the status bar counts them.
 
